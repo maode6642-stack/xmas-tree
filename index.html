@@ -1547,8 +1547,11 @@ G.onPinch = function () {
     setStatus('请先上传照片', 2);
     return;
   }
-  focusIndex = (focusIndex + 1) % photos.length;
-  setStatus('捏合 · 第 ' + (focusIndex + 1) + ' / ' + photos.length + ' 张', 1);
+  /* 循环里带上「整棵树」这一档：翻到最后一张之后，再捏一次就把照片收起来 */
+  const total = photos.length + 1;
+  focusIndex = ((focusIndex + 2) % total) - 1;
+  if (focusIndex < 0) setStatus('照片已收起 · 捏合逐张看清', 1);
+  else setStatus('捏合 · 第 ' + (focusIndex + 1) + ' / ' + photos.length + ' 张', 1);
   view.statusHold = performance.now() + 1800;
 };
 
@@ -2258,6 +2261,22 @@ fullBtn.addEventListener('click', async () => {
 });
 document.addEventListener('fullscreenchange', syncFullIcon);
 document.addEventListener('webkitfullscreenchange', syncFullIcon);
+
+/* 点一下画面（不拖不按久）：把放大中的照片收起来，回到整棵树 */
+(function initCollapseTap() {
+  const el = renderer.domElement;
+  if (!el) return;
+  let dx = 0, dy = 0, dt0 = 0;
+  el.addEventListener('pointerdown', (e) => { dx = e.clientX; dy = e.clientY; dt0 = performance.now(); });
+  el.addEventListener('pointerup', (e) => {
+    if (focusIndex < 0) return;
+    if (Math.abs(e.clientX - dx) > 12 || Math.abs(e.clientY - dy) > 12) return;
+    if (performance.now() - dt0 > 700) return;
+    focusIndex = -1;
+    setStatus('照片已收起 · 捏合逐张看清', 1);
+    view.statusHold = performance.now() + 1600;
+  });
+})();
 
 /* ==========================================================
    14.5 在一起的时间：2026.6.19 起，按自然日累计
